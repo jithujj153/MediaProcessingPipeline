@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\db\models.py
+# hypothesis_version: 6.140.4
+
+[500, 'all, delete-orphan', 'completed', 'created_at', 'failed', 'free', 'ix_jobs_user_id', 'job', 'job_id', 'jobs', 'jobs.id', 'media_files', 'pending_enqueue', 'premium', 'processing', 'queued', 'retry_scheduled', 'status', 'user', 'user_id', 'users', 'users.id', '{}']

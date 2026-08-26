@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\services\base.py
+# hypothesis_version: 6.140.4
+
+[0.0, 0.5, 'service_started', 'service_stopped', 'service_tick_failed']

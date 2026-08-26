@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\storage\object_store.py
+# hypothesis_version: 6.140.4
+
+[900, '/', 'Body', 'Bucket', 'Buckets', 'ContentType', 'Key', 'Name', 'addressing_style', 'get_object', 'path', 'put_object', 's3', 's3v4']
