@@ -1,0 +1,31 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.prometheus_multiproc/
+*.log
+
+# dashboard
+dashboard/node_modules/
+dashboard/dist/
+dashboard/.vite/
+
+# data volumes (docker-compose named volumes are used, but guard against bind mounts)
+data/
+minio-data/
+pg-data/
+redis-data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.iml

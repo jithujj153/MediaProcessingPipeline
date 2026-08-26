@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: mediaq-api
+    static_configs:
+      - targets: ["api:8000"]
+    metrics_path: /metrics
+
+  - job_name: mediaq-workers
+    static_configs:
+      - targets: ["worker:9100"]
+    metrics_path: /metrics

@@ -1,0 +1,61 @@
+[project]
+name = "mediaq"
+version = "0.1.0"
+description = "Media processing pipeline built on a from-scratch priority job queue with crash recovery"
+requires-python = ">=3.13"
+readme = "README.md"
+dependencies = [
+    "redis[hiredis]==8.1.0",
+    "fastapi==0.141.1",
+    "uvicorn[standard]==0.52.4",
+    "sqlalchemy==2.0.52",
+    "psycopg[binary]==3.3.4",
+    "alembic==1.19.1",
+    "pillow==12.3.0",
+    "boto3==1.43.80",
+    "pydantic==2.11.9",
+    "pydantic-settings==2.15.0",
+    "structlog==26.1.0",
+    "prometheus-client==0.26.0",
+    "python-multipart==0.0.20",
+    "typer==0.15.1",
+    "httpx==0.28.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.1.1",
+    "pytest-asyncio==1.2.0",
+    "fakeredis==2.32.1",
+    "testcontainers==4.15.0",
+    "hypothesis==6.140.4",
+    "ruff==0.16.4",
+    "coverage==7.10.7",
+]
+
+[project.scripts]
+mediaq = "mediaq.cli:app"
+
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+markers = [
+    "integration: requires docker (testcontainers)",
+    "chaos: kills real processes, slower",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
