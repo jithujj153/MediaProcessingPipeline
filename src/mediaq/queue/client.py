@@ -16,6 +16,7 @@ from mediaq.clock import now_ms
 from mediaq.config import Settings
 from mediaq.errors import InvalidTierError, QueueFullError
 from mediaq.ids import new_claim_token
+from mediaq.queue.backoff import compute_ready_at_ms
 from mediaq.queue.keys import QueueKeys
 from mediaq.queue.models import ClaimedJob, JobType, Tier
 from mediaq.queue.scripts import ScriptRegistry
@@ -136,6 +137,95 @@ class QueueClient:
             src="RIGHT",
             dest="LEFT",
         )
+
+    # ------------------------------------------------------------------
+    # Reliability: ack, nack, heartbeat, delayed promotion, reap, DLQ replay
+    # ------------------------------------------------------------------
+
+    def ack(self, job_id: str, claim_token: str) -> bool:
+        """Marks a job completed. Returns False (fenced) if claim_token no
+        longer matches — meaning the reaper already reassigned this job to
+        someone else while this worker was still (too slowly) finishing
+        it. The caller should treat False as "discard your result, do not
+        retry, do not error" — see errors.FencingTokenMismatchError."""
+        script = self.scripts.get("ack")
+        keys = [self.keys.job(job_id), self.keys.inflight_deadlines()]
+        args = [job_id, claim_token, str(now_ms(self.redis))]
+        result = script.execute(self.redis, keys, args)
+        return result == "ok"
+
+    def nack(self, job_id: str, claim_token: str, error_message: str) -> str:
+        """Reports a failed attempt. Returns 'retry_scheduled',
+        'dead_lettered', or 'fenced'."""
+        current_time_ms = now_ms(self.redis)
+        job_hash = self.get_job_hash(job_id)
+        attempt = int(job_hash.get("attempt", 1))
+        ready_at_ms = compute_ready_at_ms(
+            current_time_ms, attempt, self.settings.backoff_base_seconds, self.settings.backoff_cap_seconds
+        )
+
+        script = self.scripts.get("nack")
+        keys = [
+            self.keys.job(job_id),
+            self.keys.inflight_deadlines(),
+            self.keys.delayed(),
+            self.keys.dlq(),
+        ]
+        args = [job_id, claim_token, str(current_time_ms), str(ready_at_ms), error_message[:500]]
+        return script.execute(self.redis, keys, args)
+
+    def heartbeat(self, job_id: str, claim_token: str) -> bool:
+        """Extends a job's visibility deadline. Called periodically by a
+        worker while it's still actively processing (worker/heartbeat.py),
+        so long-running jobs aren't falsely reaped."""
+        current_time_ms = now_ms(self.redis)
+        new_deadline = current_time_ms + self.settings.visibility_timeout_seconds * 1000
+        script = self.scripts.get("heartbeat")
+        keys = [self.keys.job(job_id), self.keys.inflight_deadlines()]
+        args = [job_id, claim_token, str(new_deadline), str(current_time_ms)]
+        result = script.execute(self.redis, keys, args)
+        return result == "ok"
+
+    def promote_delayed(self, batch_size: int = 500) -> int:
+        """Moves jobs whose backoff has elapsed back onto their tier
+        queue. Called on a ~1s loop by services/delayed_poller.py."""
+        script = self.scripts.get("promote_delayed")
+        keys = [self.keys.delayed(), self.keys.wake()]
+        args = [
+            str(now_ms(self.redis)),
+            self.keys.job_key_prefix(),
+            f"{self.settings.redis_key_prefix}:q:",
+            str(batch_size),
+        ]
+        return int(script.execute(self.redis, keys, args))
+
+    def reap_expired(self, batch_size: int = 500) -> list[str]:
+        """Finds in-flight jobs past their visibility deadline (presumed
+        crashed worker) and either reschedules or dead-letters them. Called
+        on a loop by services/reaper.py. Returns "{job_id}:{outcome}"
+        strings for logging/metrics."""
+        script = self.scripts.get("reap")
+        keys = [self.keys.inflight_deadlines(), self.keys.delayed(), self.keys.dlq()]
+        args = [
+            str(now_ms(self.redis)),
+            self.keys.job_key_prefix(),
+            str(batch_size),
+            str(self.settings.backoff_base_seconds * 1000),
+            str(self.settings.backoff_cap_seconds * 1000),
+            "reaper: visibility timeout exceeded, worker presumed crashed",
+        ]
+        return script.execute(self.redis, keys, args)
+
+    def replay_from_dlq(self, job_id: str) -> str:
+        """Admin operation: re-enqueues a dead-lettered job with attempt
+        reset to 0. Returns 'replayed', 'not_found', or 'job_missing'."""
+        script = self.scripts.get("replay_dlq")
+        keys = [self.keys.dlq(), self.keys.job(job_id)]
+        args = [job_id, f"{self.settings.redis_key_prefix}:q:", str(now_ms(self.redis))]
+        return script.execute(self.redis, keys, args)
+
+    def peek_dlq(self, limit: int = 50) -> list[str]:
+        return self.redis.lrange(self.keys.dlq(), 0, limit - 1)
 
     # ------------------------------------------------------------------
     # Introspection

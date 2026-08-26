@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\queue\models.py
+# hypothesis_version: 6.140.4
+
+['attempt', 'bulk', 'claim_token', 'completed', 'created_at_ms', 'critical', 'failed', 'job_id', 'job_type', 'last_error', 'max_attempts', 'payload', 'processing', 'queued', 'resize', 'retry_scheduled', 'schema_version', 'standard', 'status', 'thumbnail', 'tier', 'trace_id', 'transcode', 'updated_at_ms', 'worker_id', '{}']

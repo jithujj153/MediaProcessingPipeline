@@ -35,7 +35,7 @@ def settings() -> Settings:
 @pytest.fixture
 def fake_redis():
     server = fakeredis.FakeServer()
-    client = fakeredis.FakeStrictRedis(server=server, decode_responses=True, lib_name=None)
+    client = fakeredis.FakeStrictRedis(server=server, decode_responses=True)
     yield client
     client.flushall()
 
