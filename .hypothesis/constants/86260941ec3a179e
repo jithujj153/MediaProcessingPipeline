@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\queue\client.py
+# hypothesis_version: 6.140.4
+
+[500, 1000, '1', 'LEFT', 'RIGHT', 'ack', 'attempt', 'claim', 'dead_letter', 'enqueue', 'heartbeat', 'nack', 'ok', 'promote_delayed', 'reap', 'replay_dlq']

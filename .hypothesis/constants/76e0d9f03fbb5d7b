@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\config.py
+# hypothesis_version: 6.140.4
+
+[0.0, 2.0, 300.0, 300, 8000, 10000, '.env', '0.0.0.0', 'INFO', 'MEDIAQ_', 'api_keys_json', 'auto', 'bulk', 'critical', 'ignore', 'mediaq', 'mediaq123456', 'standard', 'us-east-1', 'utf-8', '{}']

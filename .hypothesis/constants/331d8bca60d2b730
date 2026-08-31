@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\api\routes\stream.py
+# hypothesis_version: 6.140.4
+
+[1.0, '/stream/stats', 'Cache-Control', 'Connection', 'X-Accel-Buffering', 'keep-alive', 'live_workers', 'no', 'no-cache', 'snapshot', 'stream', 'text/event-stream']

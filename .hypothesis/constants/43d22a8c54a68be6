@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\api\routes\uploads.py
+# hypothesis_version: 6.140.4
+
+[900, '/presign', '/proxy', '/uploads', 'content_type', 'filename', 'storage_key', 'uploads']

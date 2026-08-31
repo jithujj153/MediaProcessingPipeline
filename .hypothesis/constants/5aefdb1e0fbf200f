@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\metrics.py
+# hypothesis_version: 6.140.4
+
+['job_type', 'max', 'mediaq_delayed_jobs', 'mediaq_dlq_size', 'mediaq_inflight_jobs', 'mediaq_live_workers', 'mediaq_queue_depth', 'outcome', 'tier']

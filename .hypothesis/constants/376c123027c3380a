@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\api\routes\health.py
+# hypothesis_version: 6.140.4
+
+['/health/live', '/health/ready', 'SELECT 1', 'checks', 'health', 'not_ready', 'ok', 'postgres', 'redis', 'status']

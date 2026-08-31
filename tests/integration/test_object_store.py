@@ -74,7 +74,9 @@ def test_presigned_put_url_actually_accepts_an_upload(object_store):
     key = original_key("job_test_3", "via_presigned.jpg")
     url = object_store.presigned_put_url(key, "image/jpeg", expires_seconds=60)
 
-    response = httpx.put(url, content=b"uploaded-via-presigned-url", headers={"Content-Type": "image/jpeg"})
+    response = httpx.put(
+        url, content=b"uploaded-via-presigned-url", headers={"Content-Type": "image/jpeg"}
+    )
     assert response.status_code == 200
     assert object_store.download_bytes(key) == b"uploaded-via-presigned-url"
 

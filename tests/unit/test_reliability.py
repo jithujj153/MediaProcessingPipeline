@@ -15,8 +15,12 @@ from mediaq.queue.models import JobType, Tier
 def _enqueue_and_claim(queue_client, tier=Tier.CRITICAL, worker_id="w1"):
     job_id = new_job_id()
     queue_client.enqueue(
-        job_id=job_id, job_type=JobType.THUMBNAIL, tier=tier,
-        payload={"k": "v"}, max_attempts=3, trace_id="trc_1",
+        job_id=job_id,
+        job_type=JobType.THUMBNAIL,
+        tier=tier,
+        payload={"k": "v"},
+        max_attempts=3,
+        trace_id="trc_1",
     )
     claimed = queue_client.try_claim(worker_id=worker_id)
     assert claimed.job_id == job_id
@@ -57,8 +61,12 @@ def test_nack_schedules_retry_when_attempts_remain(queue_client):
 def test_nack_dead_letters_after_max_attempts(queue_client):
     job_id = new_job_id()
     queue_client.enqueue(
-        job_id=job_id, job_type=JobType.THUMBNAIL, tier=Tier.BULK,
-        payload={}, max_attempts=1, trace_id="trc_1",
+        job_id=job_id,
+        job_type=JobType.THUMBNAIL,
+        tier=Tier.BULK,
+        payload={},
+        max_attempts=1,
+        trace_id="trc_1",
     )
     claimed = queue_client.try_claim(worker_id="w1")  # attempt becomes 1 == max_attempts
     outcome = queue_client.nack(claimed.job_id, claimed.claim_token, "still broken")
@@ -122,7 +130,9 @@ def test_promote_delayed_moves_ready_jobs_back_to_their_tier(queue_client, fake_
     assert job_hash["status"] == "queued"
 
 
-def test_reap_requeues_expired_inflight_job_and_invalidates_its_token(queue_client, fake_redis, settings):
+def test_reap_requeues_expired_inflight_job_and_invalidates_its_token(
+    queue_client, fake_redis, settings
+):
     claimed = _enqueue_and_claim(queue_client)  # settings.visibility_timeout_seconds == 1
     time.sleep(1.2)
 
@@ -143,8 +153,12 @@ def test_reap_requeues_expired_inflight_job_and_invalidates_its_token(queue_clie
 def test_reap_dead_letters_when_attempts_exhausted(queue_client, fake_redis):
     job_id = new_job_id()
     queue_client.enqueue(
-        job_id=job_id, job_type=JobType.THUMBNAIL, tier=Tier.CRITICAL,
-        payload={}, max_attempts=1, trace_id="trc_1",
+        job_id=job_id,
+        job_type=JobType.THUMBNAIL,
+        tier=Tier.CRITICAL,
+        payload={},
+        max_attempts=1,
+        trace_id="trc_1",
     )
     queue_client.try_claim(worker_id="w1")  # attempt=1 == max_attempts=1
     time.sleep(1.2)
@@ -164,8 +178,12 @@ def test_reap_never_touches_jobs_still_within_their_deadline(queue_client, setti
 def test_dlq_inspector_lists_and_replays(queue_client):
     job_id = new_job_id()
     queue_client.enqueue(
-        job_id=job_id, job_type=JobType.THUMBNAIL, tier=Tier.BULK,
-        payload={"x": 1}, max_attempts=1, trace_id="trc_1",
+        job_id=job_id,
+        job_type=JobType.THUMBNAIL,
+        tier=Tier.BULK,
+        payload={"x": 1},
+        max_attempts=1,
+        trace_id="trc_1",
     )
     claimed = queue_client.try_claim(worker_id="w1")
     queue_client.nack(claimed.job_id, claimed.claim_token, "permanent failure")

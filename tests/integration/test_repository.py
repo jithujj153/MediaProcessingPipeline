@@ -50,8 +50,13 @@ def test_outbox_lite_lifecycle(session):
 
     job_id = new_job_id()
     jobs.create_pending(
-        job_id=job_id, user_id=user.id, tier="critical", job_type="thumbnail",
-        payload={"storage_key": original_key(job_id, "a.jpg")}, max_attempts=5, trace_id="trc_1",
+        job_id=job_id,
+        user_id=user.id,
+        tier="critical",
+        job_type="thumbnail",
+        payload={"storage_key": original_key(job_id, "a.jpg")},
+        max_attempts=5,
+        trace_id="trc_1",
     )
     session.commit()
 
@@ -75,8 +80,13 @@ def test_sync_status_never_overwrites_a_terminal_state(session):
 
     job_id = new_job_id()
     jobs.create_pending(
-        job_id=job_id, user_id=user.id, tier="bulk", job_type="resize",
-        payload={}, max_attempts=3, trace_id="trc_2",
+        job_id=job_id,
+        user_id=user.id,
+        tier="bulk",
+        job_type="resize",
+        payload={},
+        max_attempts=3,
+        trace_id="trc_2",
     )
     session.commit()
 
@@ -112,7 +122,10 @@ def test_list_stuck_pending_enqueue_only_returns_old_enough_rows(session):
     # backdate the "stuck" row's created_at well past the threshold
     session.execute(
         text("UPDATE jobs SET created_at = :ts WHERE id = :id"),
-        {"ts": dt.datetime.now(dt.UTC).replace(tzinfo=None) - dt.timedelta(seconds=120), "id": stuck_job_id},
+        {
+            "ts": dt.datetime.now(dt.UTC).replace(tzinfo=None) - dt.timedelta(seconds=120),
+            "id": stuck_job_id,
+        },
     )
     session.commit()
 
@@ -133,10 +146,23 @@ def test_media_file_repository_tracks_variants(session):
     jobs.create_pending(job_id, user.id, "critical", "thumbnail", {}, 5, "trc_4")
     session.commit()
 
-    media.add(new_job_id(), job_id, original_key(job_id, "a.jpg"), "image/jpeg", "original", size_bytes=5000)
     media.add(
-        new_job_id(), job_id, derived_key(job_id, "thumbnail", "jpg"), "image/jpeg", "thumbnail",
-        width=256, height=256, size_bytes=800,
+        new_job_id(),
+        job_id,
+        original_key(job_id, "a.jpg"),
+        "image/jpeg",
+        "original",
+        size_bytes=5000,
+    )
+    media.add(
+        new_job_id(),
+        job_id,
+        derived_key(job_id, "thumbnail", "jpg"),
+        "image/jpeg",
+        "thumbnail",
+        width=256,
+        height=256,
+        size_bytes=800,
     )
     session.commit()
 

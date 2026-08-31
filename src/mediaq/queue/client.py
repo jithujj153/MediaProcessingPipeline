@@ -8,9 +8,11 @@ project was built, which docs/LEARNING_PATH.md walks through explicitly.
 
 from __future__ import annotations
 
+import contextlib
 import json
 
 from redis import Redis
+from redis.exceptions import TimeoutError as RedisTimeoutError
 
 from mediaq.clock import now_ms
 from mediaq.config import Settings
@@ -112,7 +114,15 @@ class QueueClient:
             return claimed
 
         timeout = block_seconds if block_seconds is not None else self.settings.claim_block_seconds
-        self.redis.blpop(self.keys.wake(), timeout=timeout)
+        # redis-py sizes the client-side socket read timeout very close to
+        # the BLPOP command timeout itself. Under any scheduling jitter
+        # between the client and server (GIL contention, a busy host,
+        # Windows' coarser timer granularity) the socket can time out
+        # client-side a few milliseconds before Redis would have replied
+        # with its own nil timeout — this is indistinguishable from
+        # "nothing woke us up in time" and must not crash the claim loop.
+        with contextlib.suppress(RedisTimeoutError):
+            self.redis.blpop(self.keys.wake(), timeout=timeout)
         return self.try_claim(worker_id)
 
     # ------------------------------------------------------------------
@@ -161,7 +171,10 @@ class QueueClient:
         job_hash = self.get_job_hash(job_id)
         attempt = int(job_hash.get("attempt", 1))
         ready_at_ms = compute_ready_at_ms(
-            current_time_ms, attempt, self.settings.backoff_base_seconds, self.settings.backoff_cap_seconds
+            current_time_ms,
+            attempt,
+            self.settings.backoff_base_seconds,
+            self.settings.backoff_cap_seconds,
         )
 
         script = self.scripts.get("nack")
@@ -216,6 +229,15 @@ class QueueClient:
         ]
         return script.execute(self.redis, keys, args)
 
+    def dead_letter(self, job_id: str, claim_token: str, error_message: str) -> str:
+        """Unconditionally dead-letters a job (see dead_letter.lua) — for
+        failures that should never be retried, like errors.UnsafeMediaError,
+        as opposed to nack()'s normal retry-with-backoff path."""
+        script = self.scripts.get("dead_letter")
+        keys = [self.keys.job(job_id), self.keys.inflight_deadlines(), self.keys.dlq()]
+        args = [job_id, claim_token, str(now_ms(self.redis)), error_message[:500]]
+        return script.execute(self.redis, keys, args)
+
     def replay_from_dlq(self, job_id: str) -> str:
         """Admin operation: re-enqueues a dead-lettered job with attempt
         reset to 0. Returns 'replayed', 'not_found', or 'job_missing'."""
@@ -249,9 +271,70 @@ class QueueClient:
     def get_job_hash(self, job_id: str) -> dict[str, str]:
         return self.redis.hgetall(self.keys.job(job_id))
 
+    # ------------------------------------------------------------------
+    # Worker liveness (for the dashboard's worker panel, and the
+    # simulate-worker-crash chaos endpoint's choice of which job to hit)
+    # ------------------------------------------------------------------
+
+    def touch_worker_heartbeat(self, worker_id: str, ttl_seconds: int = 10) -> None:
+        self.redis.set(
+            self.keys.worker_heartbeat(worker_id), str(now_ms(self.redis)), ex=ttl_seconds
+        )
+
+    def list_live_workers(self) -> dict[str, int]:
+        """worker_id -> last-heartbeat epoch-ms, for every worker whose
+        heartbeat key hasn't yet expired. A worker that's crashed or
+        stopped simply ages out of this dict on its own after
+        `ttl_seconds`, no explicit deregistration needed."""
+        keys = list(self.redis.scan_iter(match=self.keys.worker_registry_pattern(), count=100))
+        if not keys:
+            return {}
+        prefix_len = len(f"{self.settings.redis_key_prefix}:workers:")
+        values = self.redis.mget(keys)
+        return {
+            key[prefix_len:]: int(value)
+            for key, value in zip(keys, values, strict=False)
+            if value is not None
+        }
+
+    # ------------------------------------------------------------------
+    # Chaos (API-safe simulation, decoupled from OS-level process access)
+    # ------------------------------------------------------------------
+
+    def force_expire_one_inflight_job(self) -> str | None:
+        """Picks an arbitrary currently-in-flight job and rewrites its
+        visibility deadline into the past, so the very next reaper tick
+        treats it exactly as it would a job whose worker was really
+        SIGKILLed. Used by the API's env-gated chaos endpoint: the API and
+        worker pool are separate containers/processes, so there is no OS
+        process for the API to actually kill — this reaches the identical
+        reap.lua code path without needing that access. The real
+        OS-level SIGKILL chaos test lives in tests/chaos/, not here.
+        Returns the affected job_id, or None if nothing is in flight."""
+        # redis-py's zrandmember (like the server itself) returns a bare
+        # string when called without `count`, but fakeredis's emulation
+        # returns a single-element list instead — normalise both here
+        # rather than let that difference leak into every caller.
+        result = self.redis.zrandmember(self.keys.inflight_deadlines())
+        job_id = (result[0] if result else None) if isinstance(result, list) else result
+        if not job_id:
+            return None
+        self.redis.zadd(self.keys.inflight_deadlines(), {job_id: 1})
+        return job_id
+
 
 def _parse_claim_result(result: list) -> ClaimedJob:
-    job_id, job_type, tier, payload_json, attempt, max_attempts, claim_token, trace_id, schema_version = result
+    (
+        job_id,
+        job_type,
+        tier,
+        payload_json,
+        attempt,
+        max_attempts,
+        claim_token,
+        trace_id,
+        schema_version,
+    ) = result
     return ClaimedJob(
         job_id=job_id,
         job_type=JobType(job_type),

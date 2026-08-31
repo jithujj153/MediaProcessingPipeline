@@ -11,6 +11,8 @@ shortcut.
 
 from __future__ import annotations
 
+import threading
+
 from mediaq.config import Settings, get_settings
 from mediaq.logging import configure_logging, get_logger
 from mediaq.queue.client import QueueClient
@@ -22,7 +24,7 @@ logger = get_logger(__name__)
 POLL_INTERVAL_SECONDS = 1.0
 
 
-def run(settings: Settings | None = None) -> None:
+def run(settings: Settings | None = None, stop_event: threading.Event | None = None) -> None:
     settings = settings or get_settings()
     redis = create_redis_client(settings)
     queue_client = QueueClient(redis, settings)
@@ -32,7 +34,7 @@ def run(settings: Settings | None = None) -> None:
         if promoted:
             logger.info("delayed_jobs_promoted", count=promoted)
 
-    ServiceLoop("delayed_poller", POLL_INTERVAL_SECONDS, tick).run_forever()
+    ServiceLoop("delayed_poller", POLL_INTERVAL_SECONDS, tick, stop_event=stop_event).run_forever()
 
 
 if __name__ == "__main__":

@@ -16,6 +16,9 @@ dashboard/node_modules/
 dashboard/dist/
 dashboard/.vite/
 
+# bench: raw run output is reproducible noise; docs/BENCHMARKS.md is the artifact we keep
+bench/results/
+
 # data volumes (docker-compose named volumes are used, but guard against bind mounts)
 data/
 minio-data/

@@ -17,6 +17,9 @@ worker dies" and "a queue that doesn't."
 
 from __future__ import annotations
 
+import threading
+
+from mediaq import metrics
 from mediaq.config import Settings, get_settings
 from mediaq.logging import configure_logging, get_logger
 from mediaq.queue.client import QueueClient
@@ -31,7 +34,7 @@ logger = get_logger(__name__)
 POLL_INTERVAL_SECONDS = 2.0
 
 
-def run(settings: Settings | None = None) -> None:
+def run(settings: Settings | None = None, stop_event: threading.Event | None = None) -> None:
     settings = settings or get_settings()
     redis = create_redis_client(settings)
     queue_client = QueueClient(redis, settings)
@@ -41,6 +44,10 @@ def run(settings: Settings | None = None) -> None:
         if outcomes:
             retried = sum(1 for o in outcomes if o.endswith(":retry_scheduled"))
             dead_lettered = sum(1 for o in outcomes if o.endswith(":dead_lettered"))
+            if retried:
+                metrics.REAPER_RECOVERIES.labels(outcome="retry_scheduled").inc(retried)
+            if dead_lettered:
+                metrics.REAPER_RECOVERIES.labels(outcome="dead_lettered").inc(dead_lettered)
             logger.warning(
                 "jobs_reaped",
                 total=len(outcomes),
@@ -49,7 +56,7 @@ def run(settings: Settings | None = None) -> None:
                 job_ids=[o.rsplit(":", 1)[0] for o in outcomes],
             )
 
-    ServiceLoop("reaper", POLL_INTERVAL_SECONDS, tick).run_forever()
+    ServiceLoop("reaper", POLL_INTERVAL_SECONDS, tick, stop_event=stop_event).run_forever()
 
 
 if __name__ == "__main__":

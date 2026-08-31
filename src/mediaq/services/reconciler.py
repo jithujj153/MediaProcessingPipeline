@@ -18,6 +18,7 @@ past "queued" if some time has passed).
 from __future__ import annotations
 
 import json
+import threading
 
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -37,7 +38,9 @@ STUCK_THRESHOLD_SECONDS = 30
 
 
 def reconcile_once(
-    session: Session, queue_client: QueueClient, stuck_threshold_seconds: int = STUCK_THRESHOLD_SECONDS
+    session: Session,
+    queue_client: QueueClient,
+    stuck_threshold_seconds: int = STUCK_THRESHOLD_SECONDS,
 ) -> list[str]:
     """The actual unit of work, factored out from the ServiceLoop so it can
     be called directly and synchronously from tests/integration without
@@ -72,7 +75,7 @@ def reconcile_once(
     return resolved_job_ids
 
 
-def run(settings: Settings | None = None) -> None:
+def run(settings: Settings | None = None, stop_event: threading.Event | None = None) -> None:
     settings = settings or get_settings()
     redis = create_redis_client(settings)
     queue_client = QueueClient(redis, settings)
@@ -82,7 +85,7 @@ def run(settings: Settings | None = None) -> None:
         with session_factory() as session:
             reconcile_once(session, queue_client)
 
-    ServiceLoop("reconciler", POLL_INTERVAL_SECONDS, tick).run_forever()
+    ServiceLoop("reconciler", POLL_INTERVAL_SECONDS, tick, stop_event=stop_event).run_forever()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\api\routes\chaos.py
+# hypothesis_version: 6.140.4
+
+['/chaos', ':', 'chaos']

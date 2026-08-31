@@ -28,6 +28,7 @@ dev = [
     "pytest-asyncio==1.4.0",
     "fakeredis==2.32.1",
     "lupa==2.8",  # gives fakeredis a real Lua interpreter for EVAL/EVALSHA
+    "psutil==7.1.3",  # tests/chaos: find/kill real worker child processes by pid
     "testcontainers==4.15.0",
     "hypothesis==6.140.4",
     "ruff==0.16.4",
@@ -43,6 +44,17 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+# The Lua scripts (queue/enqueue.lua, claim.lua, ...) are read from disk
+# at runtime (see queue/scripts.py's SCRIPTS_DIR) rather than embedded as
+# Python string literals, so setuptools has no way to know they need to
+# ship inside the built package unless told explicitly here — without
+# this, `pip install .` produces a wheel that runs claim()/ack()/etc. and
+# fails with a bare FileNotFoundError the first time any Lua-backed
+# queue operation is called, since source-tree-relative test runs (which
+# never install the package) never surface the gap.
+"mediaq.queue" = ["scripts/*.lua"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
@@ -60,4 +72,8 @@ extend-exclude = ["src/mediaq/db/migrations/versions"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
-ignore = ["E501"]
+# E501: line length handled by formatter, not worth failing CI over.
+# B008: FastAPI's `Depends(...)` and Typer's `Option(...)`/`Argument(...)`
+# are idiomatic call-in-default-argument patterns central to both
+# frameworks' dependency injection — not the footgun B008 exists to catch.
+ignore = ["E501", "B008"]

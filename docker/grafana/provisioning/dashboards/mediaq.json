@@ -1,0 +1,103 @@
+{
+  "id": null,
+  "uid": "mediaq-overview",
+  "title": "mediaq — job queue overview",
+  "tags": ["mediaq"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Queue depth by tier",
+      "type": "timeseries",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "mediaq_queue_depth", "legendFormat": "{{tier}}" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "In-flight / delayed / DLQ",
+      "type": "timeseries",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "mediaq_inflight_jobs", "legendFormat": "in-flight" },
+        { "expr": "mediaq_delayed_jobs", "legendFormat": "delayed (backoff)" },
+        { "expr": "mediaq_dlq_size", "legendFormat": "dead-lettered" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Live workers",
+      "type": "stat",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 8 },
+      "targets": [{ "expr": "mediaq_live_workers" }]
+    },
+    {
+      "id": 4,
+      "title": "Worker restarts (rate, 5m)",
+      "type": "stat",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 8 },
+      "targets": [{ "expr": "sum(rate(mediaq_worker_restarts_total[5m]))" }]
+    },
+    {
+      "id": 5,
+      "title": "Reaper recoveries (rate, 5m)",
+      "type": "timeseries",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 4, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        { "expr": "sum by (outcome) (rate(mediaq_reaper_recoveries_total[5m]))", "legendFormat": "{{outcome}}" }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Jobs claimed (rate, 5m) by tier",
+      "type": "timeseries",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "targets": [
+        { "expr": "sum by (tier) (rate(mediaq_jobs_claimed_total[5m]))", "legendFormat": "{{tier}}" }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Retries vs dead-lettered (rate, 5m)",
+      "type": "timeseries",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "targets": [
+        { "expr": "sum(rate(mediaq_job_retries_total[5m]))", "legendFormat": "retries" },
+        { "expr": "sum(rate(mediaq_job_dead_lettered_total[5m]))", "legendFormat": "dead-lettered" }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Job duration by type — p50 / p95 / p99",
+      "type": "timeseries",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 20 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, job_type) (rate(mediaq_job_duration_seconds_bucket[5m])))",
+          "legendFormat": "p50 {{job_type}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, job_type) (rate(mediaq_job_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95 {{job_type}}"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, job_type) (rate(mediaq_job_duration_seconds_bucket[5m])))",
+          "legendFormat": "p99 {{job_type}}"
+        }
+      ]
+    }
+  ]
+}

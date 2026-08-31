@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\api\app.py
+# hypothesis_version: 6.140.4
+
+[400, 401, 404, 429, 500, 502, '*', '/', '0.1.0', 'api', 'api_started', 'api_stopped', 'dashboard', 'detail', 'dist', 'mediaq']

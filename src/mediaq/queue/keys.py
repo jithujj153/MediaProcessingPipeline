@@ -60,3 +60,15 @@ class QueueKeys:
         """Used only by claim_simple(), the deliberately-naive single-queue
         BLMOVE demo kept for contrast with the real WRR claim path."""
         return f"{self.prefix}:simple:inflight:{worker_id}"
+
+    def worker_heartbeat(self, worker_id: str) -> str:
+        """A short-TTL key each worker child touches every claim-loop
+        iteration, independent of any job it may be holding. This is what
+        lets the dashboard's worker panel show "which workers are alive
+        and how recently" without any OS-level process visibility — useful
+        precisely because the API and worker pool are separate containers
+        that can't see each other's process tables."""
+        return f"{self.prefix}:workers:{worker_id}"
+
+    def worker_registry_pattern(self) -> str:
+        return f"{self.prefix}:workers:*"

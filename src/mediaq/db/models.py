@@ -69,7 +69,9 @@ class Job(Base):
     # made it into Redis at all before the process crashed. Without this,
     # the reconciler would have nothing to re-enqueue *with*.
     payload_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default=JobRowStatus.PENDING_ENQUEUE.value)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default=JobRowStatus.PENDING_ENQUEUE.value
+    )
     attempt_count: Mapped[int] = mapped_column(nullable=False, default=0)
     max_attempts: Mapped[int] = mapped_column(nullable=False, default=5)
     last_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
@@ -78,7 +80,9 @@ class Job(Base):
     updated_at: Mapped[dt.datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
     user: Mapped[User] = relationship(back_populates="jobs")
-    media_files: Mapped[list[MediaFile]] = relationship(back_populates="job", cascade="all, delete-orphan")
+    media_files: Mapped[list[MediaFile]] = relationship(
+        back_populates="job", cascade="all, delete-orphan"
+    )
 
     __table_args__ = (
         Index("ix_jobs_status_created_at", "status", "created_at"),
@@ -98,7 +102,9 @@ class MediaFile(Base):
     job_id: Mapped[str] = mapped_column(ForeignKey("jobs.id"), nullable=False)
     storage_key: Mapped[str] = mapped_column(String(500), nullable=False)
     file_type: Mapped[str] = mapped_column(String(32), nullable=False)  # e.g. image/jpeg
-    variant: Mapped[str] = mapped_column(String(32), nullable=False)  # original | thumbnail | 480p | ...
+    variant: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )  # original | thumbnail | 480p | ...
     width: Mapped[int | None] = mapped_column(nullable=True)
     height: Mapped[int | None] = mapped_column(nullable=True)
     size_bytes: Mapped[int | None] = mapped_column(nullable=True)

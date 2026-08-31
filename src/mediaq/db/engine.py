@@ -33,7 +33,9 @@ def get_engine(settings: Settings | None = None) -> Engine:
 
     if _engine is None or _engine_pid != current_pid:
         settings = settings or get_settings()
-        _engine = create_engine(settings.database_url, pool_pre_ping=True, pool_size=5, max_overflow=10)
+        _engine = create_engine(
+            settings.database_url, pool_pre_ping=True, pool_size=5, max_overflow=10
+        )
         _session_factory = sessionmaker(bind=_engine, expire_on_commit=False)
         _engine_pid = current_pid
 

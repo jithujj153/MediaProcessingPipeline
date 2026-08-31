@@ -50,12 +50,20 @@ def test_enqueue_creates_hash_and_queue_entry(queue_client):
 def test_enqueue_is_idempotent_on_job_id(queue_client):
     job_id = new_job_id()
     first = queue_client.enqueue(
-        job_id=job_id, job_type=JobType.THUMBNAIL, tier=Tier.CRITICAL,
-        payload={}, max_attempts=5, trace_id="trc_1",
+        job_id=job_id,
+        job_type=JobType.THUMBNAIL,
+        tier=Tier.CRITICAL,
+        payload={},
+        max_attempts=5,
+        trace_id="trc_1",
     )
     second = queue_client.enqueue(
-        job_id=job_id, job_type=JobType.THUMBNAIL, tier=Tier.CRITICAL,
-        payload={}, max_attempts=5, trace_id="trc_1",
+        job_id=job_id,
+        job_type=JobType.THUMBNAIL,
+        tier=Tier.CRITICAL,
+        payload={},
+        max_attempts=5,
+        trace_id="trc_1",
     )
     assert first is True
     assert second is False
@@ -69,8 +77,12 @@ def test_claim_returns_none_when_all_tiers_empty(queue_client):
 def test_claim_marks_job_processing_with_fencing_token(queue_client):
     job_id = new_job_id()
     queue_client.enqueue(
-        job_id=job_id, job_type=JobType.RESIZE, tier=Tier.CRITICAL,
-        payload={"storage_key": "x"}, max_attempts=5, trace_id="trc_1",
+        job_id=job_id,
+        job_type=JobType.RESIZE,
+        tier=Tier.CRITICAL,
+        payload={"storage_key": "x"},
+        max_attempts=5,
+        trace_id="trc_1",
     )
 
     claimed = queue_client.try_claim(worker_id="w1")
@@ -133,8 +145,12 @@ def test_weighted_round_robin_never_starves_bulk_under_sustained_critical_load(q
     for _ in range(6):
         # keep critical topped up so it is *always* non-empty
         queue_client.enqueue(
-            job_id=new_job_id(), job_type=JobType.THUMBNAIL, tier=Tier.CRITICAL,
-            payload={}, max_attempts=5, trace_id="trc_1",
+            job_id=new_job_id(),
+            job_type=JobType.THUMBNAIL,
+            tier=Tier.CRITICAL,
+            payload={},
+            max_attempts=5,
+            trace_id="trc_1",
         )
         claimed = queue_client.try_claim(worker_id="w1")
         assert claimed is not None

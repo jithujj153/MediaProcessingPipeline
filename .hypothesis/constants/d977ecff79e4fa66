@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\worker\child.py
+# hypothesis_version: 6.140.4
+
+['__main__', 'bin', 'completed', 'db_sync_failed', 'dead_lettered', 'failed', 'fenced', 'image/jpeg', 'image/png', 'image/webp', 'job_claimed', 'job_completed', 'job_failed_retryable', 'jpg', 'png', 'processing', 'retry_scheduled', 'storage_key', 'webp', 'worker_started', 'worker_stopped']

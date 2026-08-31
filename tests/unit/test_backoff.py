@@ -20,7 +20,10 @@ def test_backoff_is_never_negative_and_never_exceeds_its_cap(attempt, base, cap)
     assert delay <= cap
 
 
-@given(base=st.floats(min_value=0.01, max_value=10, allow_nan=False), cap=st.floats(min_value=0.5, max_value=600))
+@given(
+    base=st.floats(min_value=0.01, max_value=10, allow_nan=False),
+    cap=st.floats(min_value=0.5, max_value=600),
+)
 def test_max_possible_delay_grows_then_plateaus_at_cap(base, cap):
     bounds = [max_possible_delay_seconds(a, base, cap) for a in range(1, 40)]
     # Non-decreasing: each attempt's ceiling is never lower than the previous one's.

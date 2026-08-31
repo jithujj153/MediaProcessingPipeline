@@ -59,13 +59,21 @@ def test_reconciler_pushes_never_enqueued_job_into_redis_and_syncs_row(session, 
     # step 2 (Redis enqueue) never running — e.g. the process was killed
     # right in between the two.
     jobs.create_pending(
-        job_id=job_id, user_id=user.id, tier="critical", job_type="thumbnail",
-        payload={"storage_key": "originals/x/y.jpg"}, max_attempts=5, trace_id="trc_recon",
+        job_id=job_id,
+        user_id=user.id,
+        tier="critical",
+        job_type="thumbnail",
+        payload={"storage_key": "originals/x/y.jpg"},
+        max_attempts=5,
+        trace_id="trc_recon",
     )
     session.commit()
     session.execute(
         text("UPDATE jobs SET created_at = :ts WHERE id = :id"),
-        {"ts": dt.datetime.now(dt.UTC).replace(tzinfo=None) - dt.timedelta(seconds=60), "id": job_id},
+        {
+            "ts": dt.datetime.now(dt.UTC).replace(tzinfo=None) - dt.timedelta(seconds=60),
+            "id": job_id,
+        },
     )
     session.commit()
 
@@ -110,13 +118,21 @@ def test_reconciler_syncs_row_to_a_status_past_queued_if_time_has_passed(session
 
     job_id = new_job_id()
     jobs.create_pending(
-        job_id=job_id, user_id=user.id, tier="standard", job_type="resize",
-        payload={"storage_key": "originals/x/z.jpg"}, max_attempts=5, trace_id="trc_recon_3",
+        job_id=job_id,
+        user_id=user.id,
+        tier="standard",
+        job_type="resize",
+        payload={"storage_key": "originals/x/z.jpg"},
+        max_attempts=5,
+        trace_id="trc_recon_3",
     )
     session.commit()
     session.execute(
         text("UPDATE jobs SET created_at = :ts WHERE id = :id"),
-        {"ts": dt.datetime.now(dt.UTC).replace(tzinfo=None) - dt.timedelta(seconds=60), "id": job_id},
+        {
+            "ts": dt.datetime.now(dt.UTC).replace(tzinfo=None) - dt.timedelta(seconds=60),
+            "id": job_id,
+        },
     )
     session.commit()
 
@@ -124,7 +140,14 @@ def test_reconciler_syncs_row_to_a_status_past_queued_if_time_has_passed(session
     # a worker even claimed it, before the reconciler ever looks
     from mediaq.queue.models import JobType, Tier
 
-    queue_client.enqueue(job_id, JobType.RESIZE, Tier.STANDARD, {"storage_key": "originals/x/z.jpg"}, 5, "trc_recon_3")
+    queue_client.enqueue(
+        job_id,
+        JobType.RESIZE,
+        Tier.STANDARD,
+        {"storage_key": "originals/x/z.jpg"},
+        5,
+        "trc_recon_3",
+    )
     queue_client.try_claim(worker_id="w1")
 
     resolved = reconcile_once(session, queue_client, stuck_threshold_seconds=30)

@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\api\auth.py
+# hypothesis_version: 6.140.4
+
+['X-API-Key', 'tier', 'unrecognised API key', 'user_id']

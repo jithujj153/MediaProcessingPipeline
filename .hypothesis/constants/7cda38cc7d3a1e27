@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\queue\admin.py
+# hypothesis_version: 6.140.4
+
+['delayed_count', 'dlq_length', 'inflight_count', 'queue_depths']

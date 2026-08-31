@@ -25,13 +25,11 @@ def uuid7() -> str:
 
     ts_bytes = unix_ts_ms.to_bytes(6, byteorder="big")
     ver_and_rand_a = (0x7 << 12) | (int.from_bytes(rand_bytes[0:2], "big") & 0x0FFF)
-    variant_and_rand_b = (0x2 << 62) | (int.from_bytes(rand_bytes[2:10], "big") & 0x3FFFFFFFFFFFFFFF)
-
-    as_int = (
-        int.from_bytes(ts_bytes, "big") << 80
-        | ver_and_rand_a << 64
-        | variant_and_rand_b
+    variant_and_rand_b = (0x2 << 62) | (
+        int.from_bytes(rand_bytes[2:10], "big") & 0x3FFFFFFFFFFFFFFF
     )
+
+    as_int = int.from_bytes(ts_bytes, "big") << 80 | ver_and_rand_a << 64 | variant_and_rand_b
     return str(uuid.UUID(int=as_int))
 
 

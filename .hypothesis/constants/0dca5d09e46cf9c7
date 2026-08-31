@@ -1,0 +1,4 @@
+# file: E:\job_queue-scheduler\src\mediaq\processing\images.py
+# hypothesis_version: 6.140.4
+
+[255, 256, 480, 720, 40000000, 'JPEG', 'L', 'RGB', 'RGBA', 'image/jpeg', 'original_size', 'thumbnail', 'widths']

@@ -9,10 +9,38 @@ that would scatter the truth about "what can be tuned" across the codebase.
 from __future__ import annotations
 
 import json
+import os
 from functools import lru_cache
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# `prometheus_client` decides, once and for the lifetime of the process,
+# whether multiprocess mode is even possible at all — that decision is
+# made the moment `prometheus_client` (or any of its submodules) is
+# first imported, by checking whether the literal `PROMETHEUS_MULTIPROC_DIR`
+# environment variable is present. Worse: for a metric with no labels
+# (e.g. `mediaq_worker_restarts_total`), the on-disk file backing it is
+# opened *eagerly at Counter()/Histogram() construction*, not lazily on
+# first write — so the directory must already exist, with the final env
+# var value already set, before `mediaq.metrics`'s module-level metric
+# definitions execute. config.py is the first mediaq module every
+# entrypoint imports (nothing else can construct `Settings` without it),
+# which makes this the one place guaranteed to run early enough. Docker
+# Compose already sets the real (bare, un-prefixed) env var directly for
+# the api/worker/housekeeper containers before Python even starts —
+# `setdefault` leaves that untouched and only supplies a default for
+# bare local runs (`mediaq worker`, `mediaq api`, tests).
+#
+# `Settings.prometheus_multiproc_dir` below reads back this exact same
+# env var (see its `default_factory`) rather than hardcoding its own
+# separate default string — the two must never be able to disagree, or
+# `metrics.py`'s `MultiProcessCollector` ends up pointed at an empty
+# directory while every Counter/Histogram is actually writing to the one
+# the env var really named (see metrics.py's own docstring for why that
+# resolution has to be "the env var wins").
+os.environ.setdefault("PROMETHEUS_MULTIPROC_DIR", os.path.abspath("./.prometheus_multiproc"))
+os.makedirs(os.environ["PROMETHEUS_MULTIPROC_DIR"], exist_ok=True)
 
 
 class Settings(BaseSettings):
@@ -60,10 +88,21 @@ class Settings(BaseSettings):
     enable_chaos_endpoint: bool = False
     api_keys_json: str = "{}"
 
+    # --- Test-only chaos hook ---
+    # Deliberately explicit and env-gated (defaults to a no-op), same spirit
+    # as the chaos endpoint planned for the API in Phase 5: lets
+    # tests/chaos/test_supervisor_recovery.py force a worker to still be
+    # holding a job when it gets SIGKILLed, without needing a real
+    # multi-second image to make processing "naturally" slow. Never has any
+    # effect unless a test explicitly sets it.
+    test_artificial_processing_delay_seconds: float = 0.0
+
     # --- Observability ---
     log_level: str = "INFO"
     log_json: bool = True
-    prometheus_multiproc_dir: str = "./.prometheus_multiproc"
+    prometheus_multiproc_dir: str = Field(
+        default_factory=lambda: os.environ["PROMETHEUS_MULTIPROC_DIR"]
+    )
 
     @field_validator("api_keys_json")
     @classmethod

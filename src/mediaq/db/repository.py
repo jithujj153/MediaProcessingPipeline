@@ -89,7 +89,9 @@ class JobRepository:
             values["last_error"] = last_error
 
         result = self.session.execute(
-            update(Job).where(Job.id == job_id, Job.status.not_in(TERMINAL_STATUSES)).values(**values)
+            update(Job)
+            .where(Job.id == job_id, Job.status.not_in(TERMINAL_STATUSES))
+            .values(**values)
         )
         return result.rowcount > 0
 

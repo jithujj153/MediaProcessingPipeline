@@ -103,8 +103,11 @@ def _read_claim_announcement(proc: subprocess.Popen, timeout_s: float = 15.0) ->
 def test_killed_worker_job_is_recovered_by_the_reaper(queue_client, settings):
     job_id = new_job_id()
     queue_client.enqueue(
-        job_id=job_id, job_type=JobType.THUMBNAIL, tier=Tier.CRITICAL,
-        payload={"storage_key": "originals/chaos.jpg"}, max_attempts=settings.max_attempts,
+        job_id=job_id,
+        job_type=JobType.THUMBNAIL,
+        tier=Tier.CRITICAL,
+        payload={"storage_key": "originals/chaos.jpg"},
+        max_attempts=settings.max_attempts,
         trace_id="trc_chaos",
     )
 
@@ -165,7 +168,9 @@ def test_killed_worker_job_is_recovered_by_the_reaper(queue_client, settings):
     assert queue_client.get_job_hash(job_id)["status"] == "completed"
 
 
-def test_repeatedly_crashing_worker_eventually_dead_letters_with_growing_backoff(queue_client, settings):
+def test_repeatedly_crashing_worker_eventually_dead_letters_with_growing_backoff(
+    queue_client, settings
+):
     """max_attempts=2 in this fixture: the first crash schedules a retry,
     the second crash (exhausting attempts) dead-letters it. Also asserts
     the backoff window recorded for attempt 2 is >= the one for attempt 1,
@@ -174,8 +179,12 @@ def test_repeatedly_crashing_worker_eventually_dead_letters_with_growing_backoff
 
     job_id = new_job_id()
     queue_client.enqueue(
-        job_id=job_id, job_type=JobType.RESIZE, tier=Tier.STANDARD,
-        payload={}, max_attempts=settings.max_attempts, trace_id="trc_chaos_2",
+        job_id=job_id,
+        job_type=JobType.RESIZE,
+        tier=Tier.STANDARD,
+        payload={},
+        max_attempts=settings.max_attempts,
+        trace_id="trc_chaos_2",
     )
 
     ready_at_by_attempt: dict[int, int] = {}
@@ -202,9 +211,12 @@ def test_repeatedly_crashing_worker_eventually_dead_letters_with_growing_backoff
 
             now = queue_client.redis.time()
             now_ms = now[0] * 1000 + now[1] // 1000
-            max_delay_ms = max_possible_delay_seconds(
-                attempt_number, settings.backoff_base_seconds, settings.backoff_cap_seconds
-            ) * 1000
+            max_delay_ms = (
+                max_possible_delay_seconds(
+                    attempt_number, settings.backoff_base_seconds, settings.backoff_cap_seconds
+                )
+                * 1000
+            )
             assert ready_at - now_ms <= max_delay_ms + 50  # small tolerance for test timing
 
             # make it ready immediately so the next crash cycle can proceed

@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install package + dev dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Ruff (lint)
+        run: ruff check src tests bench
+
+      - name: Ruff (format check)
+        run: ruff format --check src tests bench
+
+      - name: Unit tests (fakeredis, no docker)
+        run: pytest -q -m "not integration and not chaos"
+
+      # Integration and chaos tests hit the project's own docker-compose
+      # stack over localhost (same config.py defaults `docker compose up`
+      # produces) rather than testcontainers-managed throwaway containers,
+      # so CI brings up the identical stack a developer runs locally —
+      # the surest way to keep "works in CI" and "works on my machine"
+      # from drifting apart.
+      - name: Start Redis, Postgres, MinIO
+        run: docker compose up -d redis postgres minio minio-init
+
+      - name: Wait for services to be healthy
+        run: |
+          for svc in redis postgres minio; do
+            for i in $(seq 1 30); do
+              status=$(docker inspect --format='{{.State.Health.Status}}' "mediaq-${svc}-1" 2>/dev/null || echo "starting")
+              if [ "$status" = "healthy" ]; then
+                echo "$svc is healthy"
+                break
+              fi
+              sleep 2
+            done
+          done
+
+      - name: Apply database migrations
+        run: alembic -c src/mediaq/db/alembic.ini upgrade head
+
+      - name: Integration tests
+        run: pytest -q -m integration
+
+      - name: Chaos tests
+        run: pytest -q -m chaos -s
+
+      - name: Dump service logs on failure
+        if: failure()
+        run: docker compose logs redis postgres minio minio-init
+
+      - name: Tear down stack
+        if: always()
+        run: docker compose down -v
